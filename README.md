@@ -20,7 +20,7 @@ Travaux restant à réaliser sur Carelia pour le titre. Échéance : fin novembr
 | C7 | Concevoir une base de données relationnelle | **MCD/MLD** mis à jour (base actuelle + F3) + migration `008_absences.sql` (table `absences`) | moyen | fait |
 | C2, C3, C8 | Réaliser la fonctionnalité conçue | **F3 Absences** : un parent signale l'absence de son enfant, l'équipe voit les absents du jour, avec les règles métier et les droits par rôle | moyen | fait |
 | C2 | Refonte du front | D'après les maquettes : d'abord le socle visuel (couleurs, typographies, composants communs), puis les écrans prioritaires (connexion, accueil, Absences), puis les autres si le temps le permet | moyen à gros | fait |
-| C9 | Plan de tests et jeu d'essai | Plan de tests de F3, tests d'intégration de F3, **cahier de recette** (`docs/recette.md` : entrée, résultat attendu, résultat obtenu) | moyen | à faire |
+| C9 | Plan de tests et jeu d'essai | Plan de tests de F3, tests d'intégration de F3, **cahier de recette** (`docs/recette.md` : entrée, résultat attendu, résultat obtenu) | moyen | fait |
 | C10 | Préparer et documenter le déploiement | `compose.prod.yaml` (images de production, pas de port MySQL exposé, secrets en variables), front servi par nginx, `docs/deploiement.md` (installation, migrations, sauvegarde et restauration, retour arrière) | moyen | à faire |
 | C11 | Mise en production DevOps | Pipeline **GitHub Actions** : lint, typecheck, `npm audit`, tests, build des images | moyen | à faire |
 | C1 | Environnement de travail | Le projet se lance du premier coup après un `git clone` : `.env.example` corrigé, comptes de démo créés automatiquement, section « Installation » de ce README, testée sur une copie propre | moyen | à faire |

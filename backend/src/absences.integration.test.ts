@@ -43,14 +43,16 @@ test("F3 Absences : droits, règles métier et accès simultanés", async (t) =>
   const suffix = `${Date.now()}${Math.floor(Math.random() * 10000)}`;
   const hash = await bcrypt.hash("Test-Password-123!", 10);
   const [daycare] = await database.execute<ResultSetHeader>("INSERT INTO daycares (name) VALUES (?)", [`Absences ${suffix}`]);
+  // Seconde crèche, pour vérifier qu'un membre de l'équipe ne voit pas les enfants d'une autre crèche (RG2).
+  const [otherDaycare] = await database.execute<ResultSetHeader>("INSERT INTO daycares (name) VALUES (?)", [`Autre ${suffix}`]);
   const [roleRows] = await database.query<(RowDataPacket & { roleId: number; label: string })[]>("SELECT role_id AS roleId, label FROM roles");
   const roleId = (label: string) => roleRows.find((row) => row.label === label)!.roleId;
 
-  async function user(roleName: string, name: string) {
+  async function user(roleName: string, name: string, daycareId = daycare.insertId) {
     const email = `${name}-${suffix}@carelia.test`;
     const [result] = await database.execute<ResultSetHeader>(
       `INSERT INTO users (daycare_id, role_id, email, password_hash, last_name, first_name)
-       VALUES (?, ?, ?, ?, 'Test', ?)`, [daycare.insertId, roleId(roleName), email, hash, name]
+       VALUES (?, ?, ?, ?, 'Test', ?)`, [daycareId, roleId(roleName), email, hash, name]
     );
     return { id: result.insertId, email };
   }
@@ -64,6 +66,7 @@ test("F3 Absences : droits, règles métier et accès simultanés", async (t) =>
 
   const staff = await user("EJE", "eje");
   const parent = await user("PARENT", "parent");
+  const outsider = await user("DAYCARE_ADMIN", "outsider", otherDaycare.insertId);
   const leo = await child("Léo");     // enfant du parent
   const nina = await child("Nina");   // enfant de la même crèche, mais pas celui du parent
   await database.execute("INSERT INTO parent_child_links (child_id, parent_id, relationship) VALUES (?, ?, 'PARENT')", [leo, parent.id]);
@@ -81,6 +84,7 @@ test("F3 Absences : droits, règles métier et accès simultanés", async (t) =>
   try {
     const staffCookie = await login(staff.email);
     const parentCookie = await login(parent.email);
+    const outsiderCookie = await login(outsider.email);
 
     await t.test("droits : connexion requise, un parent ne voit que ses enfants (RG1), /today réservé à l'équipe", async () => {
       expectStatus(await request(base, `/absences?childId=${leo}`), 401);
@@ -153,6 +157,17 @@ test("F3 Absences : droits, règles métier et accès simultanés", async (t) =>
         .filter((item) => item.childId === leo);
       assert.ok(started);
       expectStatus(await request(base, `/absences/${started.absenceId}`, "DELETE", undefined, parentCookie), 400);
+    });
+
+    await t.test("droits : l'équipe d'une autre crèche ne voit ni ne déclare rien pour nos enfants (RG2)", async () => {
+      const [absence] = expectStatus(await request<Absence[]>(base, `/absences?childId=${leo}`, "GET", undefined, staffCookie), 200);
+      assert.ok(absence);
+      expectStatus(await request(base, `/absences?childId=${leo}`, "GET", undefined, outsiderCookie), 404);
+      expectStatus(await request(base, `/absences/${absence.absenceId}`, "GET", undefined, outsiderCookie), 404);
+      expectStatus(await request(base, "/absences", "POST",
+        { childId: leo, reason: "ILLNESS", startDate: inDays(30), endDate: inDays(30) }, outsiderCookie), 404);
+      const absents = expectStatus(await request<Absence[]>(base, "/absences/today", "GET", undefined, outsiderCookie), 200);
+      assert.equal(absents.some((item) => item.childId === leo), false);
     });
 
     await t.test("références : les trois motifs d'absence sont renvoyés", async () => {
