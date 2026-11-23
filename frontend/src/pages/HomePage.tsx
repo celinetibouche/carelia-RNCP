@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, Baby, BookOpen, CalendarDays, Check, ChevronRight, ClipboardList, FileText, Heart, MessageCircle, Moon, Plus, Utensils } from 'lucide-react'
-import { api, type Child, type ConversationPage, type Report } from '../api.ts'
+import { api, type Absence, type Child, type ConversationPage, type Report } from '../api.ts'
+import { reasonLabels, reasonTones } from '../absences.ts'
 import { PageHeader } from '../components/layout/PageHeader.tsx'
 import { InlineError } from '../components/ui/InlineStatus.tsx'
 import { Tag } from '../components/ui/Tag.tsx'
@@ -77,6 +78,20 @@ function useUnreadMessages(enabled: boolean) {
   return unread
 }
 
+// Absents du jour de la crèche (US5), chargés à part : si cet appel échoue, le reste du tableau de bord s'affiche quand même.
+function useTodayAbsences() {
+  const [absences, setAbsences] = useState<Absence[] | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let cancelled = false
+    api<Absence[]>('/absences/today')
+      .then((items) => { if (!cancelled) setAbsences(items) })
+      .catch((reason) => { if (!cancelled) setError(reason instanceof Error ? reason.message : 'Absents du jour indisponibles.') })
+    return () => { cancelled = true }
+  }, [])
+  return { absences, error }
+}
+
 const unreadDetail = (count: number | null) => count === null ? 'Chargement…' : count ? `${count} message${count > 1 ? 's' : ''} non lu${count > 1 ? 's' : ''}` : 'Aucun nouveau message'
 
 // Tuile compacte de « À faire maintenant » (maquette S1) : icône ronde, libellé, chevron.
@@ -105,20 +120,34 @@ function StaffHome() {
   const todayReports = reports.filter((report) => report.reportDate === dateKey(currentDate))
   const draftCount = todayReports.filter((report) => report.status === 'DRAFT').length
   const activeChildren = children.filter((child) => child.isActive).length
+  const today = useTodayAbsences()
 
   return <>
     <PageHeader title={`Bonjour, ${user.firstName}`} subtitle={`${dateLabel.format(currentDate)}${daycare ? ` · ${daycare}` : ''}`} />
     {error && <InlineError className="mb-4" message={error} onRetry={retry} />}
     <div className="grid grid-cols-2 gap-3">
       <StatCard tone="sand" value={loading ? '…' : String(todayReports.length)} total={loading ? undefined : String(activeChildren)} label="Bulletins du jour" icon={<FileText size={19} />} />
-      {/* Le nombre d'absents viendra de l'API des absences (F3), pas encore codée. */}
-      <StatCard tone="coral" value="—" label="Absents aujourd'hui" icon={<CalendarDays size={19} />} />
+      <StatCard tone="coral" value={today.absences ? String(today.absences.length) : '…'} label="Absents aujourd'hui" icon={<CalendarDays size={19} />} />
     </div>
 
     <section className="mt-7">
       <div className="mb-3 flex items-center justify-between gap-2"><h2 className="text-2xl font-semibold">Absents du jour</h2>
-        <span className="inline-flex min-h-10 items-center gap-1 text-sm text-muted-foreground" title="Bientôt disponible">Déclarer <Plus size={16} /></span></div>
-      <p className="rounded-card border border-dashed border-border bg-card/60 px-4 py-5 text-sm text-muted-foreground">La liste des enfants absents arrive avec la fonctionnalité Absences.</p>
+        {/* S11 : l'équipe déclare l'absence annoncée par un parent au téléphone. */}
+        <Link to="/absences/nouvelle" className="inline-flex min-h-10 items-center gap-1 text-sm text-foreground">Déclarer <Plus size={16} /></Link></div>
+      {today.error && <InlineError message={today.error} />}
+      {today.absences?.length === 0 && <p className="rounded-card border border-dashed border-border bg-card/60 px-4 py-5 text-sm text-muted-foreground">Aucun enfant absent aujourd'hui.</p>}
+      <div className="grid gap-2">
+        {/* Un toucher ouvre le détail (S12), par exemple pour noter le justificatif. */}
+        {today.absences?.map((absence) => <Link key={absence.absenceId} to={`/absences/${absence.absenceId}`}
+          className="flex min-h-20 items-center gap-4 rounded-card border border-border bg-card px-4 hover:bg-muted">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent font-semibold text-primary" aria-hidden="true">{absence.childFirstName[0]}</span>
+          <span className="min-w-0 flex-1">
+            <strong className="block font-medium">{absence.childFirstName} {absence.childLastName}</strong>
+            <Tag tone={reasonTones[absence.reason]} className="mt-1.5">{reasonLabels[absence.reason]}</Tag>
+          </span>
+          <ChevronRight size={20} className="shrink-0 text-primary" aria-hidden="true" />
+        </Link>)}
+      </div>
     </section>
 
     <section className="mt-7">
@@ -239,12 +268,12 @@ function ParentHome() {
       </ul>
     </section>
 
-    {/* La déclaration d'absence (F3) arrive avec le back-end : bouton visible mais désactivé pour l'instant. */}
-    <button type="button" disabled className="mt-8 flex min-h-14 w-full items-center gap-3 rounded-lg bg-primary px-5 text-left text-primary-foreground disabled:opacity-60">
+    {/* Raccourci vers la déclaration d'absence (P10), pour l'enfant affiché sur l'accueil. */}
+    {child && <Link to={`/absences/nouvelle?childId=${child.childId}`} className="mt-8 flex min-h-14 w-full items-center gap-3 rounded-lg bg-primary px-5 text-primary-foreground">
       <CalendarDays size={20} aria-hidden="true" />
       <span className="flex-1 font-serif text-xl">Déclarer une absence</span>
-      <small className="text-[10px] uppercase tracking-wider">Bientôt</small>
-    </button>
+      <ChevronRight size={18} aria-hidden="true" />
+    </Link>}
   </>
 }
 

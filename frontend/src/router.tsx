@@ -1,11 +1,13 @@
 import { Route, Routes } from 'react-router'
 import { AuthGate } from './AuthContext.tsx'
 import { AppLayout } from './components/layout/AppLayout.tsx'
+import { AbsenceDetailPage } from './pages/AbsenceDetailPage.tsx'
 import { ChildAbsencesPage } from './pages/ChildAbsencesPage.tsx'
 import { ChildDetailPage } from './pages/ChildDetailPage.tsx'
 import { ChildFormPage } from './pages/ChildFormPage.tsx'
 import { ChildrenPage } from './pages/ChildrenPage.tsx'
 import { DailyReportPage } from './pages/DailyReportPage.tsx'
+import { DeclareAbsencePage } from './pages/DeclareAbsencePage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { MorePage } from './pages/MorePage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
@@ -26,6 +28,8 @@ export function AppRoutes() {
         <Route path="enfants/nouveau" element={<ChildFormPage />} />
         <Route path="enfants/:childId" element={<ChildDetailPage />} />
         <Route path="enfants/:childId/absences" element={<ChildAbsencesPage />} />
+        <Route path="absences/nouvelle" element={<DeclareAbsencePage />} />
+        <Route path="absences/:absenceId" element={<AbsenceDetailPage />} />
         <Route path="bulletins" element={<ReportsPage />} />
         <Route path="plus" element={<MorePage />} />
         <Route path="bulletin" element={<DailyReportPage />} />
