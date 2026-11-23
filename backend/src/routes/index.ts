@@ -3,6 +3,7 @@ import { Router } from "express";
 // FIXME: chemin corrigé vers middlewares/config (bug pré-existant sur staging, cf. branche docker-conteuneur) — à garder ou à reverser selon ce que l'équipe décide pour l'emplacement de config/
 import { swaggerRouter } from "../docs/swagger.routes.js";
 import { env } from "../middlewares/config/env.js";
+import { absencesRouter } from "../modules/absences/absences.routes.js";
 import { authRouter } from "../modules/auth/auth.routes.js";
 import { requireAuth } from "../modules/auth/auth.js";
 import { childrenRouter } from "../modules/children/children.routes.js";
@@ -35,6 +36,8 @@ if (env.serviceName === "carelia-users-api" || env.serviceName === "carelia-api"
   apiRouter.use("/reports", requireAuth, reportsRouter);
   apiRouter.use("/references", requireAuth, referencesRouter);
   apiRouter.use("/notifications", requireAuth, notificationsRouter);
+  // F3 Absences.
+  apiRouter.use("/absences", requireAuth, absencesRouter);
   apiRouter.use("/conversations", requireAuth, conversationsRouter);
   apiRouter.use("/message-notifications", requireAuth, messageNotificationsRouter);
   apiRouter.use("/users", requireAuth);

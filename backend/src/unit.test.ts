@@ -8,6 +8,10 @@ import { toDatabaseError } from "./errors/database-error.js";
 import { database } from "./middlewares/config/database.js";
 import { migrate } from "./migrate.js";
 import { generatedSummary } from "./modules/reports/reports.routes.js";
+import {
+  absenceLength, addDays, assertCanChangeEndDate, assertCanDeclare, assertNoOverlap,
+  canCancel, canChangeEndDate, canRecordDocument, todayInParis
+} from "./modules/absences/absences.rules.js";
 import { errorHandler } from "./middlewares/error-handler.js";
 import {
   asyncHandler, optionalBoolean, optionalPositiveInteger, optionalString,
@@ -181,4 +185,85 @@ test("le résumé automatique gère une journée vide et des observations varié
   assert.match(summary, /Lecture/);
   assert.match(summary, /2 changes/);
   assert.match(summary, /Bon après-midi/);
+});
+
+// --- F3 Absences : règles métier (absences.rules.ts) ---
+// Date du jour fixée pour que les tests donnent le même résultat quel que soit le jour où on les lance.
+const TODAY = "2026-11-23";
+
+// Vérifie qu'une règle refuse avec le code HTTP attendu (400 par défaut, 409 pour un conflit).
+function refused(action: () => unknown, statusCode = 400): void {
+  assert.throws(action, (error: unknown) => error instanceof AppError && error.statusCode === statusCode);
+}
+
+test("absences : la date du jour est celle de Paris et les calculs de dates sont justes", () => {
+  // 23 h 30 UTC le 23/11 = 0 h 30 le 24/11 à Paris (UTC+1 en hiver).
+  assert.equal(todayInParis(new Date("2026-11-23T23:30:00Z")), "2026-11-24");
+  assert.equal(todayInParis(new Date("2026-11-23T12:00:00Z")), "2026-11-23");
+  assert.equal(addDays("2026-11-30", 1), "2026-12-01");
+  assert.equal(addDays("2026-03-01", -1), "2026-02-28");
+  assert.equal(absenceLength("2026-11-18", "2026-11-19"), 2);
+  assert.equal(absenceLength("2026-11-18", "2026-11-18"), 1);
+});
+
+test("absences : contrôles d'une déclaration (RG3 à RG7)", () => {
+  const base = { reason: "ILLNESS" as const, startDate: TODAY, endDate: TODAY, comment: null, declaredBy: "PARENT" as const, today: TODAY };
+  // RG3 : pas de date passée.
+  refused(() => assertCanDeclare({ ...base, startDate: addDays(TODAY, -1) }));
+  // RG4 : la fin ne précède pas le début.
+  refused(() => assertCanDeclare({ ...base, startDate: addDays(TODAY, 3), endDate: addDays(TODAY, 2) }));
+  // RG5 : maladie ou rendez-vous le jour même, acceptés.
+  assert.doesNotThrow(() => assertCanDeclare(base));
+  assert.doesNotThrow(() => assertCanDeclare({ ...base, reason: "APPOINTMENT" }));
+
+  const unjustified = { ...base, reason: "UNJUSTIFIED" as const, comment: "Vacances chez les grands-parents" };
+  // RG7 : commentaire obligatoire (vide ou espaces = absent).
+  refused(() => assertCanDeclare({ ...unjustified, startDate: addDays(TODAY, 5), endDate: addDays(TODAY, 5), comment: "   " }));
+  // RG6 : un parent déclare au plus tard l'avant-veille.
+  refused(() => assertCanDeclare({ ...unjustified, startDate: addDays(TODAY, 1), endDate: addDays(TODAY, 1) }));
+  assert.doesNotThrow(() => assertCanDeclare({ ...unjustified, startDate: addDays(TODAY, 2), endDate: addDays(TODAY, 2) }));
+  // RG6 : l'équipe n'a pas ce délai (appel tardif d'un parent).
+  assert.doesNotThrow(() => assertCanDeclare({ ...unjustified, declaredBy: "STAFF", startDate: addDays(TODAY, 1), endDate: addDays(TODAY, 1) }));
+});
+
+test("absences : pas de chevauchement pour un même enfant (RG8)", () => {
+  const existing = [{ absenceId: 1, startDate: "2026-12-01", endDate: "2026-12-03" }];
+  // Un seul jour en commun suffit à refuser, avec un conflit (409).
+  refused(() => assertNoOverlap("2026-12-03", "2026-12-05", existing), 409);
+  refused(() => assertNoOverlap("2026-11-28", "2026-12-01", existing), 409);
+  // Périodes qui se suivent sans jour commun : acceptées.
+  assert.doesNotThrow(() => assertNoOverlap("2026-12-04", "2026-12-05", existing));
+  assert.doesNotThrow(() => assertNoOverlap("2026-11-28", "2026-11-30", existing));
+  // En modification, l'absence n'est pas comparée avec elle-même.
+  assert.doesNotThrow(() => assertNoOverlap("2026-12-01", "2026-12-06", existing, 1));
+});
+
+test("absences : annulation seulement avant le début (RG9)", () => {
+  assert.equal(canCancel(TODAY, TODAY), false);
+  assert.equal(canCancel(addDays(TODAY, -2), TODAY), false);
+  assert.equal(canCancel(addDays(TODAY, 1), TODAY), true);
+});
+
+test("absences : modification de la date de fin (RG10)", () => {
+  // Fin aujourd'hui ou demain : trop tard ; à partir d'après-demain : possible.
+  assert.equal(canChangeEndDate(TODAY, TODAY), false);
+  assert.equal(canChangeEndDate(addDays(TODAY, 1), TODAY), false);
+  assert.equal(canChangeEndDate(addDays(TODAY, 2), TODAY), true);
+
+  const current = { startDate: addDays(TODAY, 3), endDate: addDays(TODAY, 5) };
+  assert.doesNotThrow(() => assertCanChangeEndDate(current, addDays(TODAY, 8), TODAY));
+  // RG4 : la nouvelle fin ne précède pas le début.
+  refused(() => assertCanChangeEndDate(current, addDays(TODAY, 2), TODAY));
+  // Fin actuelle demain : modification refusée.
+  refused(() => assertCanChangeEndDate({ startDate: TODAY, endDate: addDays(TODAY, 1) }, addDays(TODAY, 4), TODAY));
+});
+
+test("absences : justificatif reçu pendant l'absence et jusqu'à 7 jours après (RG11)", () => {
+  const illness = { requiresDocument: true, startDate: "2026-11-10", endDate: "2026-11-16" };
+  assert.equal(canRecordDocument({ ...illness, today: "2026-11-09" }), false);
+  assert.equal(canRecordDocument({ ...illness, today: "2026-11-10" }), true);
+  assert.equal(canRecordDocument({ ...illness, today: "2026-11-23" }), true);
+  assert.equal(canRecordDocument({ ...illness, today: "2026-11-24" }), false);
+  // Absence injustifiée : jamais de justificatif.
+  assert.equal(canRecordDocument({ ...illness, requiresDocument: false, today: "2026-11-12" }), false);
 });
