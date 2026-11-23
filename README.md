@@ -18,8 +18,8 @@ Travaux restant à réaliser sur Carelia pour le titre. Échéance : fin novembr
 | --- | --- | --- | --- | --- |
 | C5 | Analyser les besoins et maquetter | Expression des besoins de **F3 Absences**, user stories, diagramme de cas d'utilisation, **maquettes Figma de toute l'application** (nouveau design) et leur enchaînement (exportés dans `docs/maquettes/`) | moyen | fait |
 | C7 | Concevoir une base de données relationnelle | **MCD/MLD** mis à jour (base actuelle + F3) + migration `008_absences.sql` (table `absences`) | moyen | fait |
-| C2, C3, C8 | Réaliser la fonctionnalité conçue | **F3 Absences** : un parent signale l'absence de son enfant, l'équipe voit les absents du jour, avec les règles métier et les droits par rôle | moyen | à faire |
-| C2 | Refonte du front | D'après les maquettes : d'abord le socle visuel (couleurs, typographies, composants communs), puis les écrans prioritaires (connexion, accueil, Absences), puis les autres si le temps le permet | moyen à gros | à faire |
+| C2, C3, C8 | Réaliser la fonctionnalité conçue | **F3 Absences** : un parent signale l'absence de son enfant, l'équipe voit les absents du jour, avec les règles métier et les droits par rôle | moyen | fait |
+| C2 | Refonte du front | D'après les maquettes : d'abord le socle visuel (couleurs, typographies, composants communs), puis les écrans prioritaires (connexion, accueil, Absences), puis les autres si le temps le permet | moyen à gros | fait |
 | C9 | Plan de tests et jeu d'essai | Plan de tests de F3, tests d'intégration de F3, **cahier de recette** (`docs/recette.md` : entrée, résultat attendu, résultat obtenu) | moyen | à faire |
 | C10 | Préparer et documenter le déploiement | `compose.prod.yaml` (images de production, pas de port MySQL exposé, secrets en variables), front servi par nginx, `docs/deploiement.md` (installation, migrations, sauvegarde et restauration, retour arrière) | moyen | à faire |
 | C11 | Mise en production DevOps | Pipeline **GitHub Actions** : lint, typecheck, `npm audit`, tests, build des images | moyen | à faire |
