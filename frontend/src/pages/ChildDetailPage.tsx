@@ -157,8 +157,8 @@ export function ChildDetailPage() {
       <div className="grid gap-3">
         {canEdit && !editing && <Button variant="outline" className="min-h-12 w-full" icon={<Pencil size={17} />} onClick={() => setEditing(true)}>Modifier la fiche</Button>}
         <Link to={`/bulletin?childId=${id}`} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-border text-sm font-semibold text-primary"><BookOpen size={18} />Bulletin du jour</Link>
-        {/* Les absences de l'enfant arrivent avec F3 : bouton prévu par la maquette, désactivé pour l'instant. */}
-        <Button variant="outline" disabled className="min-h-12 w-full" icon={<CalendarDays size={17} />}>Absences (bientôt)</Button>
+        {/* F3 : absences de l'enfant (P9 pour un parent, US8 pour l'équipe). */}
+        <Link to={`/enfants/${id}/absences`} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-border text-sm font-semibold text-primary"><CalendarDays size={17} />Absences</Link>
       </div>
     </>}
     <ConfirmDialog open={removeParentId !== null} title="Délier ce parent ?" description="Il n'aura plus accès aux bulletins de cet enfant." onConfirm={() => void unlinkParent()} onCancel={() => setRemoveParentId(null)} />

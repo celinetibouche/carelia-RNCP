@@ -16,6 +16,8 @@ const apiServices = {
   "/api/conversations": target("users", 4001),
   "/api/message-notifications": target("users", 4001),
   "/api/users": target("users", 4001),
+  // F3 Absences, servie par le service users comme les autres routes métier.
+  "/api/absences": target("users", 4001),
   "/api/daycares": target("daycares", 4002),
   "/api/diaper-changes": target("diaper-changes", 4003),
   "/api/moods": target("moods", 4004),

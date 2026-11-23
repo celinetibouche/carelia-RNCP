@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import { AuthGate } from './AuthContext.tsx'
 import { AppLayout } from './components/layout/AppLayout.tsx'
+import { ChildAbsencesPage } from './pages/ChildAbsencesPage.tsx'
 import { ChildDetailPage } from './pages/ChildDetailPage.tsx'
 import { ChildFormPage } from './pages/ChildFormPage.tsx'
 import { ChildrenPage } from './pages/ChildrenPage.tsx'
@@ -24,6 +25,7 @@ export function AppRoutes() {
         <Route path="enfants" element={<ChildrenPage />} />
         <Route path="enfants/nouveau" element={<ChildFormPage />} />
         <Route path="enfants/:childId" element={<ChildDetailPage />} />
+        <Route path="enfants/:childId/absences" element={<ChildAbsencesPage />} />
         <Route path="bulletins" element={<ReportsPage />} />
         <Route path="plus" element={<MorePage />} />
         <Route path="bulletin" element={<DailyReportPage />} />

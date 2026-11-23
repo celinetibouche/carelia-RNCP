@@ -32,7 +32,15 @@ export type ConversationMessagePage = { items: ConversationMessage[]; hasMore: b
 export type MessageNotification = { messageId: number; conversationId: number; childId: number; childName: string; createdAt: string; readAt: string | null }
 export type MessageNotificationPage = { items: MessageNotification[]; total: number; unread: number; limit: number; offset: number }
 export type RefItem = { label: string; napQualityId?: number; moodId?: number; diaperChangeTypeId?: number }
-export type References = { roles: Array<{ roleId: number; label: User['role'] }>; napQualities: RefItem[]; moods: RefItem[]; diaperChangeTypes: RefItem[] }
+export type AbsenceReason = 'ILLNESS' | 'APPOINTMENT' | 'UNJUSTIFIED'
+export type AbsenceReasonItem = { reasonId: number; label: AbsenceReason; requiresDocument: boolean }
+export type References = { roles: Array<{ roleId: number; label: User['role'] }>; napQualities: RefItem[]; moods: RefItem[]; diaperChangeTypes: RefItem[]; absenceReasons: AbsenceReasonItem[] }
+// F3 Absences : absence renvoyée par /api/absences (dates en "AAAA-MM-JJ", horodatages en ISO).
+export type Absence = {
+  absenceId: number; childId: number; childFirstName: string; childLastName: string;
+  reason: AbsenceReason; requiresDocument: boolean; startDate: string; endDate: string;
+  comment: string | null; declaredByName: string | null; declaredAt: string; documentReceivedAt: string | null
+}
 
 export class ApiError extends Error {
   status: number
