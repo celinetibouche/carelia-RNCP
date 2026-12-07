@@ -16,6 +16,9 @@ F1 (bulletin quotidien) et F2 (messagerie) étaient déjà couvertes par des tes
 
 Puis une **recette manuelle** dans le navigateur (cahier de recette).
 
+Tous les tests automatisés sont relancés par l'**intégration continue** (GitHub Actions,
+`.github/workflows/ci.yml`) à chaque push sur `main`, avec un audit des failles connues des dépendances.
+
 ### Pourquoi ce découpage
 
 - Les règles des absences dépendent de la date du jour. En les écrivant comme des fonctions qui
@@ -63,6 +66,15 @@ F = test unitaire front (`frontend/tests/absences.test.ts`), R = cas de recette.
 | RG10 | Fin modifiable si à plus de 24 h | U « modification de la date de fin » ; I « modification » ; F | R7 |
 | RG11 | Justificatif : équipe seulement, pendant l'absence et 7 jours après | U « justificatif » ; I « modification » (parent 403, équipe 200) ; F | R12, R13 |
 | US5 | Absents du jour, équipe seulement | I « déclaration » (présent dans `/today`) ; I « droits » (parent 403) | R2, R14 |
+| Sécurité | Injections SQL et scripts (XSS) sans effet | I « sécurité » (`security.integration.test.ts`) : connexion avec `' OR 1=1 --` → 401 ; recherche de la messagerie injectée → aucun résultat en trop ; identifiant `1 OR 1=1` → 400 ; commentaire `<script>…</script> '); DROP TABLE absences; --` → enregistré et relu à l'identique, table intacte | — |
+
+### Les tests de sécurité (injections)
+
+Toutes les requêtes SQL sont **paramétrées** : la saisie de l'utilisateur est envoyée à MySQL séparément
+du texte de la requête (les `?`), elle ne peut donc jamais devenir du code SQL. Les identifiants sont
+validés comme des entiers avant d'atteindre la base, et React échappe tout texte affiché (pas de
+`dangerouslySetInnerHTML`). Le fichier `security.integration.test.ts` le prouve en envoyant à la vraie API
+des charges d'attaque classiques et en vérifiant qu'elles sont refusées ou stockées comme du simple texte.
 
 ### Le test des accès simultanés (RG8)
 
@@ -78,6 +90,7 @@ création (201) et un refus (409).
 | --- | --- | --- | --- |
 | 06/11/2026 | 55 / 55 | 31 / 31 | État à l'import du projet |
 | 23/11/2026 | 70 / 70 | 34 / 34 | Ajout de F3 : 6 tests unitaires et 9 tests d'intégration back-end (dont RG2 et accès simultanés), 3 tests unitaires front-end |
+| 07/12/2026 | 75 / 75 | 34 / 34 | Ajout des tests de sécurité (injections SQL et scripts) ; tous les tests tournent aussi dans la CI GitHub Actions à chaque push |
 
 ## 5. Limites connues
 

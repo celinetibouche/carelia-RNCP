@@ -13,8 +13,8 @@
     "bootstrap:admin": "tsx src/bootstrap-admin.ts",
     "bootstrap:demo": "tsx src/bootstrap-demo.ts",
     "purge:messages": "npm run build && node dist/purge-messages.js",
-    "test:integration": "npm run build && node --import ./scripts/test-guard.mjs --test-concurrency=1 --test dist/integration.test.js dist/edge.integration.test.js dist/messaging.integration.test.js dist/absences.integration.test.js dist/unit.test.js dist/server.test.js",
-    "test:coverage": "npm run build && node --import ./scripts/test-guard.mjs --experimental-test-coverage --test-coverage-lines=99 --test-coverage-branches=96 --test-coverage-functions=100 --test-concurrency=1 --test dist/integration.test.js dist/edge.integration.test.js dist/messaging.integration.test.js dist/absences.integration.test.js dist/unit.test.js dist/server.test.js"
+    "test:integration": "npm run build && node --import ./scripts/test-guard.mjs --test-concurrency=1 --test dist/integration.test.js dist/edge.integration.test.js dist/messaging.integration.test.js dist/absences.integration.test.js dist/security.integration.test.js dist/unit.test.js dist/server.test.js",
+    "test:coverage": "npm run build && node --import ./scripts/test-guard.mjs --experimental-test-coverage --test-coverage-lines=99 --test-coverage-branches=96 --test-coverage-functions=100 --test-concurrency=1 --test dist/integration.test.js dist/edge.integration.test.js dist/messaging.integration.test.js dist/absences.integration.test.js dist/security.integration.test.js dist/unit.test.js dist/server.test.js"
   },
   "engines": {
     "node": ">=24"
