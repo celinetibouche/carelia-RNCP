@@ -15,16 +15,12 @@ FROM development AS build
 
 RUN npm run build
 
-FROM node:24-alpine AS production
+# Production : un serveur nginx sert les fichiers compilés et relaie /api vers les services
+# (configuration dans nginx.conf). Node n'est plus nécessaire à l'exécution : image plus légère
+# et moins de logiciels exposés.
+FROM nginx:1.27-alpine AS production
 
-ENV NODE_ENV=production
-WORKDIR /app
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist /usr/share/nginx/html
 
-COPY package*.json ./
-RUN npm ci --omit=dev && npm cache clean --force
-COPY --from=build /app/dist ./dist
-
-USER node
-EXPOSE 5173
-
-CMD ["npm", "start"]
+EXPOSE 80

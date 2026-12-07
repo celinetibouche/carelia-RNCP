@@ -1,0 +1,110 @@
+# Déploiement de production de Carelia (procédure complète : docs/deploiement.md).
+#   docker compose -f compose.prod.yaml --env-file .env.prod up -d --build
+#
+# Différences avec compose.yaml (développement) :
+# - images « production » des Dockerfiles : code compilé, dépendances de dev absentes, utilisateur non root ;
+# - aucun dossier du poste monté dans les conteneurs : l'image contient tout le code ;
+# - un seul port ouvert, celui du front (nginx), qui relaie /api : les API et MySQL restent
+#   sur le réseau interne de Docker, injoignables depuis l'extérieur ;
+# - aucun mot de passe par défaut : Compose refuse de démarrer si une variable obligatoire manque ;
+# - redémarrage automatique des conteneurs après une panne ou un redémarrage de la machine.
+
+# Réglages communs aux 5 services back-end (même image, rôle choisi par SERVICE_NAME et PORT).
+x-api: &api
+  build:
+    context: ./backend
+    target: production
+  image: carelia/api:production
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+
+# Variables communes : la syntaxe ${VAR:?message} arrête le démarrage si la variable est absente.
+x-api-env: &api-env
+  NODE_ENV: production
+  CORS_ORIGIN: ${PUBLIC_URL:?Définir PUBLIC_URL dans .env.prod}
+  DATABASE_URL: mysql://${MYSQL_USER:?Définir MYSQL_USER}:${MYSQL_PASSWORD:?Définir MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE:?Définir MYSQL_DATABASE}
+
+services:
+  frontend:
+    build:
+      context: ./frontend
+      target: production
+    image: carelia/frontend:production
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      users:
+        condition: service_healthy
+
+  # Service principal : authentification, enfants, bulletins, messagerie, notifications, absences.
+  # Il applique les migrations de backend/migrations au démarrage (src/migrate.ts).
+  users:
+    <<: *api
+    environment:
+      <<: *api-env
+      SERVICE_NAME: carelia-users-api
+      PORT: 4001
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4001/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  daycares:
+    <<: *api
+    environment:
+      <<: *api-env
+      SERVICE_NAME: carelia-daycares-api
+      PORT: 4002
+
+  diaper-changes:
+    <<: *api
+    environment:
+      <<: *api-env
+      SERVICE_NAME: carelia-diaper-changes-api
+      PORT: 4003
+
+  moods:
+    <<: *api
+    environment:
+      <<: *api-env
+      SERVICE_NAME: carelia-moods-api
+      PORT: 4004
+
+  naps:
+    <<: *api
+    environment:
+      <<: *api-env
+      SERVICE_NAME: carelia-naps-api
+      PORT: 4005
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?Définir MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER:?Définir MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Définir MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Définir MYSQL_ROOT_PASSWORD}
+    # Pas de « ports » : la base n'est joignable que par les services, sur le réseau interne.
+    volumes:
+      # Volume distinct de celui du développement : les données de prod ne se mélangent pas aux tests.
+      - carelia_prod_mysql_data:/var/lib/mysql
+      - ./database/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/02_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      # Test par le réseau (127.0.0.1) et non par le socket local : au premier lancement, MySQL démarre
+      # d'abord un serveur temporaire sans réseau pour créer la base ; sans cela, les API démarreraient
+      # trop tôt. Le mot de passe est lu dans l'environnement du conteneur ($$ : pas remplacé par Compose).
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+volumes:
+  carelia_prod_mysql_data:
