@@ -13,7 +13,7 @@ dont chaque règle est vérifiée dans le code sont décrits dans le [plan de te
 | Environnement | application lancée en local (`docker compose up -d --build`), navigateur Chrome, largeur d'écran téléphone (390 px) |
 | Comptes | parent : `parent@carelia.test` (Camille Durand, mère de Lina) ; équipe : `equipe@carelia.test` (Marie, EJE) |
 | Données au départ | Lina n'a pas d'absence aujourd'hui ; elle a un rendez-vous le 4/12 et une absence injustifiée du 20 au 22/12 |
-| Exécution | cas déroulés dans le navigateur par un script qui clique et lit l'écran comme un utilisateur (puppeteer) ; R1, R6 et R12 à rejouer à la main avant la soutenance |
+| Exécution | cas déroulés dans le navigateur par un script qui clique et lit l'écran comme un utilisateur (puppeteer) ; R1, R6 et R12 rejoués ensuite à la main le 07/12/2026 (voir « Rejeu manuel ») |
 
 ## Cas de recette
 
@@ -40,6 +40,17 @@ dont chaque règle est vérifiée dans le code sont décrits dans le [plan de te
 - Aucune anomalie bloquante.
 - Écart volontaire avec la maquette : une absence **injustifiée** n'affiche pas « Justificatif attendu »,
   car elle n'en demande pas (RG11). La maquette P9 l'affichait par erreur.
+
+## Rejeu manuel du 07/12/2026
+
+Trois cas rejoués à la main dans Chrome, sur une base de démonstration recréée le jour même (Lina sans
+absence ce jour-là, un rendez-vous le 17/12). Captures d'écran conservées pour le dossier.
+
+| Cas | Profil | Ce qui a été fait | Résultat obtenu | Statut |
+| --- | --- | --- | --- | --- |
+| R1 | Équipe | Tableau de bord → « Déclarer » → Lina, Maladie, 07/12 → « Valider l'absence » | Retour à « Absences de Lina », carte « 7 décembre 2026 · Maladie · Justificatif attendu », déclarée par Marie Laurent | OK |
+| R6 | Parent | « Déclarer une absence » → Maladie, 07/12 → « Valider l'absence » | Message « Cet enfant a déjà une absence sur ces dates. », rien n'est créé | OK |
+| R12 | Équipe | Accueil → absence du 07/12 de Lina → interrupteur « Justificatif reçu » | Interrupteur activé, ligne Document « Justificatif reçu » | OK |
 
 ## Points non couverts par cette recette
 
