@@ -21,7 +21,9 @@
   --color-accent-foreground: #8c4f39;
 
   --color-muted: #efe6db;
-  --color-muted-foreground: #85766c;
+  /* Texte secondaire : foncé (#85766c → #6f6056) pour atteindre le contraste AA de 4,5 : 1
+     sur tous les fonds du thème (crème 5,2 ; beige 4,8 ; corail pâle 4,6). */
+  --color-muted-foreground: #6f6056;
   --color-border: #dfd1c3;
   --color-input: #d7c7b8;
   /* Contour de focus clavier : corail, bien visible sur le crème (accessibilité). */

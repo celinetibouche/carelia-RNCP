@@ -1,0 +1,87 @@
+# Intégration continue de Carelia.
+# À chaque push sur main (ou lancement à la main depuis l'onglet Actions), GitHub vérifie que le projet
+# se construit et que tous les tests passent. Les 4 jobs tournent en parallèle ; un seul échec rend le
+# pipeline rouge, ce qui signale tout de suite une régression.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Si deux pushes se suivent, on annule l'exécution précédente : seul le dernier état compte.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Le pipeline ne fait que lire le code : aucun droit d'écriture sur le dépôt.
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Front-end (lint, types, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # npm ci installe exactement les versions du package-lock.json (installation reproductible).
+      - run: npm ci
+      - name: Analyse statique (oxlint)
+        run: npm run lint
+      - name: Tests unitaires
+        run: npm test
+      - name: Vérification des types et build de production
+        run: npm run build
+
+  backend:
+    name: Back-end (types, dépendances)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Vérification des types (TypeScript)
+        run: npm run typecheck
+      # Sécurité : échoue si une dépendance de production a une faille connue de gravité haute ou critique.
+      - name: Audit des dépendances
+        run: npm audit --omit=dev --audit-level=high
+
+  backend-tests:
+    name: Back-end (tests unitaires et d'intégration, MySQL isolé)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Même commande qu'en local : MySQL 8.4 en mémoire + conteneur de tests (voir docs/plan-de-tests.md).
+      - name: Lancer les tests dans Docker Compose
+        run: >
+          docker compose -p carelia-integration-tests -f compose.integration.yaml
+          up --build --abort-on-container-exit --exit-code-from integration-tests
+      - name: Nettoyage
+        if: always()
+        run: docker compose -p carelia-integration-tests -f compose.integration.yaml down --remove-orphans
+
+  images:
+    name: Images Docker de production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Vérifie que les images de production se construisent (étape « production » des Dockerfiles).
+      - name: Image back-end
+        run: docker build --target production -t carelia-backend:ci backend
+      - name: Image front-end
+        run: docker build --target production -t carelia-frontend:ci frontend
