@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   frontend:
-    name: Front-end (lint, types, tests, build)
+    name: Front-end (audit, lint, types, tests, build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -34,6 +34,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       # npm ci installe exactement les versions du package-lock.json (installation reproductible).
       - run: npm ci
+      # Sécurité : faille connue de gravité haute ou critique dans une dépendance livrée → échec.
+      - name: Audit des dépendances
+        run: npm audit --omit=dev --audit-level=high
       - name: Analyse statique (oxlint)
         run: npm run lint
       - name: Tests unitaires
